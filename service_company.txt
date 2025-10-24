@@ -1,0 +1,22 @@
+[
+   {
+    "servicecompanyId": "260bba48-d6dd-439f-9bef-b013ce6d24a3",
+    "name": "Forzinetti Ascensori S.R.L"
+  },
+   {
+    "servicecompanyId": "e77ab689-38dd-4303-9179-f206d73a514a",
+    "name": "Codebò Spa"
+  },
+   {
+    "servicecompanyId": "f892ab4c-9b04-463d-a0f3-be03d136da26",
+    "name": "Tecnolift S.R.L."
+  },
+   {
+    "servicecompanyId": "e53fe9eb-9c9d-4a81-85a8-edb6b1557e90",
+    "name": "BIEM Ascensori"
+  },
+   {
+    "servicecompanyId": "4a062b7d-fc01-4bd3-aa3a-8fce0b6e4585",
+    "name": "ASCENSORES ENINTER, S.L"
+  }
+]
