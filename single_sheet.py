@@ -57,6 +57,19 @@ def fetch_active_codes(session, url):
     issues = r.json().get("data", [])
     return [i.get("code", "").upper() for i in issues if i.get("status", "").lower() == "active"]
 
+def format_active_codes(codes, max_codes=None):
+    """Uppercase, de-dup (preserve order), and optionally truncate with +N more."""
+    out, seen = [], set()
+    for c in codes or []:
+        c = str(c).strip().upper()
+        if c and c not in seen:
+            seen.add(c)
+            out.append(c)
+    if max_codes and len(out) > max_codes:
+        extra = len(out) - max_codes
+        return ", ".join(out[:max_codes]) + f" +{extra} more"
+    return ", ".join(out)
+
 # Extract display text from an Excel HYPERLINK formula if present
 HYPERLINK_TXT = re.compile(r'^=HYPERLINK\(".*?",\s*"(.*?)"\)$', re.IGNORECASE)
 
@@ -161,12 +174,13 @@ if __name__ == "__main__":
         try:
             st = fetch_status(sess, url)
             codes = fetch_active_codes(sess, url)
+            codes_str = format_active_codes(codes)
             if st == "normal":
-                st = f" ({codes[0]}) OFF" if codes else "Normal"
+                st = f" ({codes_str}) OFF" if codes_str else "Normal"
             elif st == "faulty":
                 st = "Offline"
             elif st == "setup":
-                st = "Failed to install"
+                st = "In Setup/Failed to install"
             elif not st:
                 st = None
         except Exception:
