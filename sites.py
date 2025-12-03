@@ -28,45 +28,63 @@ for comp in companies:
     comp_name = comp['name']
     print(f"→ Processing {comp_name}…")
 
-    # Fetch sites
-    r = session.get(f"{API_BASE}/sites", params={'locale': LOCALE, 'serviceCompanyId': comp_id})
-    r.raise_for_status()
-    sites = r.json().get('data', [])
+    # ——— 3) Fetch all sites with pagination ———
+    page = 0
+    sites = []
+    while True:
+        # Make the request with pagination parameters
+        r = session.get(f"{API_BASE}/sites", params={'locale': LOCALE, 'serviceCompanyId': comp_id, 'page': page})
+        print(f"   • Fetching sites, page {page}…")
+        r.raise_for_status()
+
+        # Get the response data
+        response = r.json()
+
+        # Extract sites and append to list
+        current_sites = response.get('data', {}).get('sites', [])
+        sites.extend(current_sites)
+
+        # Check if there are more pages
+        pagination = response.get('data', {}).get('pagination', {})
+        if pagination.get('hasMore', False):
+            page += 1  # Go to the next page
+        else:
+            break  # No more pages
+
+    print(f"   • Found {len(sites)} sites.")
 
     entries = []
     for site in sites:
-        if site.get('registeredElevators', 0) < 1:
-            continue
+        if isinstance(site, dict) and site.get('registeredElevators', 0) >= 1:
+            site_id   = site['entityId']
+            site_name = site.get('name', '')
 
-        site_id   = site['entityId']
-        site_name = site.get('name', '')
-
-        # Fetch elevators for that site
-        r2 = session.get(f"{API_BASE}/elevators", params={
-            'locale': LOCALE,
-            'scope':  'mcal-entity-site',
-            'target': site_id
-        })
-        r2.raise_for_status()
-        elevators = r2.json().get('data', [])
-
-        for elev in elevators:
-            eid = elev.get('entityId')
-            if not eid:
-                continue
-
-            # ——— Assign persistent number if new ———
-            if eid not in id_map:
-                id_map[eid] = len(id_map) + 1
-
-            number = id_map[eid]
-            url    = f"https://app.prd.mcal.codistica.xyz/site/{site_id}/elevators/{eid}"
-
-            entries.append({
-                'number':    number,
-                'siteName':  site_name,
-                'url':       url
+            # Fetch elevators for that site
+            r2 = session.get(f"{API_BASE}/elevators", params={
+                'locale': LOCALE,
+                'scope':  'mcal-entity-site',
+                'target': site_id
             })
+            r2.raise_for_status()
+            elevators = r2.json().get('data', [])
+
+            for elev in elevators:
+                eid = elev.get('entityId')
+                if not eid:
+                    continue
+
+                # ——— Assign persistent number if new ———
+                if eid not in id_map:
+                    id_map[eid] = len(id_map) + 1
+
+                number = id_map[eid]
+                url    = f"https://app.prd.mcal.codistica.xyz/site/{site_id}/elevators/{eid}"
+
+                entries.append({
+                    'number':    number,
+                    'siteName':  site_name,
+                    'url':       url
+                })
 
     output[comp_name] = entries
     print(f"   • Found {len(entries)} elevators.")
